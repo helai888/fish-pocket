@@ -56,7 +56,8 @@ final class DafeiyuPlayer {
         if let cached = cache.object(forKey: key) { return cached }
         if let task = inFlight[clip.file] { return await task.value }
         guard let url = DafeiyuClips.url(for: clip) else { return nil }
-        let task = Task { await AnimatedPicture.decode(url) }
+        // Decoding 80 frames is real work; keep it off the main actor.
+        let task = Task.detached(priority: .userInitiated) { AnimatedPicture.decode(url, longEdge: 400) }
         inFlight[clip.file] = task
         let image = await task.value
         inFlight[clip.file] = nil
@@ -241,7 +242,7 @@ struct DafeiyuPet: View {
                     Color.clear
                 }
             } else if let image {
-                Picture(image: image, still: nil, contentMode: .fit)
+                Picture(image: image, contentMode: .fit)
             } else {
                 Color.clear
             }
