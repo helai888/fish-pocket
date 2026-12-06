@@ -51,8 +51,8 @@ struct DeskPetGallery: View {
         }
     }
 
-    /// Every tile is the same shape — picture, name, one line for the workshop author (blank when
-    /// there is none) — so the rows line up however many pets there are. The menu sits on the card.
+    /// Every tile is the same shape — picture, name, one blank line under it — so the rows line
+    /// up however many pets there are. The menu sits on the card.
     private func tile(_ option: DeskPetStyle) -> some View {
         let selected = option.id == style
         let pet: StoredDeskPet? = if case .custom(let pet) = option { pet } else { nil }
@@ -73,13 +73,13 @@ struct DeskPetGallery: View {
                     }
                 }
                 .padding(.bottom, 4)
-                // Shrinks a little before it cuts: at the grid's narrowest (Duo open) 「KuroCat 小黑猫」 lost its end.
+                // Shrinks a little before it cuts, so the longest name keeps its end.
                 option.title.font(.subheadline.weight(selected ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.8)
-                Text(verbatim: pet?.workshop?.author ?? " ")
+                Text(verbatim: " ")
                     .font(.caption)
                     .foregroundStyle(Palette.secondary)
                     .lineLimit(1)
-                    .accessibilityHidden(pet?.workshop == nil)
+                    .accessibilityHidden(true)
             }
             // Room for the menu in the bottom corner.
             .padding(.trailing, pet == nil ? 0 : 26)
@@ -112,20 +112,15 @@ struct DeskPetGallery: View {
 
     @ViewBuilder private func actions(_ pet: StoredDeskPet) -> some View {
         Button { previewTarget = pet } label: { Label("预览宠物", systemImage: "eye") }
-        if let url = pet.workshop?.authorURL {
-            Link(destination: url) { Label("作者主页", systemImage: "person.crop.circle") }
-        }
         Button { beginRename(pet) } label: { Label("重命名", systemImage: "pencil") }
-        if pet.workshop == nil {
-            Button {
-                do {
-                    let (data, type) = try library.export(pet)
-                    document = PetExport(data: data, type: type)
-                    filename = pet.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\\", with: "-")
-                    exporting = true
-                } catch { report(error) }
-            } label: { Label("导出宠物", systemImage: "square.and.arrow.up") }
-        }
+        Button {
+            do {
+                let (data, type) = try library.export(pet)
+                document = PetExport(data: data, type: type)
+                filename = pet.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\", with: "-")
+                exporting = true
+            } catch { report(error) }
+        } label: { Label("导出宠物", systemImage: "square.and.arrow.up") }
         Button(role: .destructive) { deleteTarget = pet } label: { Label("删除", systemImage: "trash") }
     }
 
@@ -141,7 +136,7 @@ struct DeskPetGallery: View {
 }
 
 private struct PetExport: FileDocument {
-    static let readableContentTypes: [UTType] = [.png, .jpeg, .gif, .webP, KuroWorkshop.Kind.cat.type]
+    static let readableContentTypes: [UTType] = [.png, .jpeg, .gif, .webP]
     let data: Data
     let type: UTType
 
@@ -186,52 +181,5 @@ struct DeskPetPreview: View {
         .background(Palette.background)
         .navigationTitle("预览宠物")
         .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-struct DeskPetImportPreview: View {
-    let preview: DeskPetLibrary.ImportPreview
-    @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
-    @State private var activity = PetActivity.resting
-    @State private var animation = 0
-
-    var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                KuroWorkshopScene(skin: skin, keyboard: preview.keyboard, activity: activity.workshopName)
-                    .id(animation)
-                    .frame(maxWidth: 280)
-                    .frame(height: 220)
-                    .accessibilityHidden(true)
-                Text(verbatim: preview.asset.credit.title).font(.headline)
-                if !preview.asset.isGenerated { WorkshopAuthor(credit: preview.asset.credit) }
-                Button("安装并使用") {
-                    do {
-                        try DeskPetLibrary.shared.install(preview)
-                        dismiss()
-                        app.showToast(String(localized: "已安装工坊素材"), tone: .success)
-                    } catch {
-                        app.showToast(error.localizedDescription, tone: .warning)
-                    }
-                }
-                .buttonStyle(.capsule())
-                Button("播放动作") {
-                    activity = .celebrating
-                    animation += 1
-                }
-                .buttonStyle(.capsule(.secondary))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(20)
-        }
-        .background(Palette.background)
-        .navigationTitle("预览")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-
-    private var skin: String? {
-        guard preview.asset.kind == .cat else { return nil }
-        return String(data: preview.asset.data, encoding: .utf8)
     }
 }
