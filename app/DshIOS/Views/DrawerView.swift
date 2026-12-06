@@ -75,6 +75,7 @@ struct DrawerView: View {
     @State private var miniApps = MiniAppStore.shared
     @Environment(\.scenePhase) private var scenePhase
     @State private var removingWorkspace: Workspace?
+    @State private var deletingSession: SessionSummary?
     @State private var showNewWorkspace = false
     @State private var showDeskPet = false
 
@@ -106,6 +107,15 @@ struct DrawerView: View {
             }
         } message: {
             Text("文件夹和会话都会保留，会话移到「未分组」。")
+        }
+        .confirmationDialog("删除「\(deletingSession.map { app.title(of: $0.id) } ?? "")」？", isPresented: Binding(get: { deletingSession != nil }, set: { if !$0 { deletingSession = nil } }), titleVisibility: .visible) {
+            Button("删除会话", role: .destructive) {
+                if let session = deletingSession {
+                    Task { await app.deleteArchivedSession(session.id) }
+                }
+            }
+        } message: {
+            Text("删除后不可恢复。")
         }
         .sheet(isPresented: $showNewWorkspace) { NewWorkspaceView() }
         .sheet(isPresented: $showDeskPet) {
@@ -1252,6 +1262,13 @@ struct DrawerView: View {
                 Label(archived ? "取消归档" : "归档", systemImage: archived ? "tray.and.arrow.up" : "archivebox")
             }
             .tint(Palette.swipe)
+            if style == .archived, archived {
+                Button(role: .destructive) {
+                    deletingSession = session
+                } label: {
+                    Label("删除", systemImage: "trash")
+                }
+            }
         }
         .contextMenu { menu(for: session) }
         .reportsFrame(session.id, to: rowFrames)
@@ -1390,6 +1407,9 @@ struct DrawerView: View {
             Task { if archived { await app.unarchive(session.id) } else { await app.archive(session.id) } }
         } label: { Label(archived ? "取消归档" : "归档会话", systemImage: archived ? "tray.and.arrow.up" : "archivebox") }
         Button { app.copySessionId(session.id) } label: { Label("复制会话 ID", systemImage: "doc.on.doc") }
+        if style == .archived, archived {
+            Button(role: .destructive) { deletingSession = session } label: { Label("删除会话", systemImage: "trash") }
+        }
     }
 }
 
