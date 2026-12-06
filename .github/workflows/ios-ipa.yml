@@ -106,6 +106,31 @@ jobs:
           rm -rf build/Payload fish-pocket-unsigned.ipa
           mkdir -p build/Payload
           cp -R "$APP" build/Payload/
+          NJ=$(find build/Payload -type d -name nodejs-project | head -1)
+          test -n "$NJ"
+          python3 - "$NJ" <<'PYEOF'
+          import os, shutil, sys
+          root = sys.argv[1]
+          done = []
+          for dirpath, dirnames, filenames in os.walk(root):
+              for name in list(dirnames) + filenames:
+                  p = os.path.join(dirpath, name)
+                  if not os.path.islink(p):
+                      continue
+                  if "/.bin/" in p.replace(os.sep, "/"):
+                      continue
+                  real = os.path.realpath(p)
+                  os.unlink(p)
+                  if os.path.isdir(real):
+                      shutil.copytree(real, p)
+                  else:
+                      shutil.copy2(real, p)
+                  done.append(p)
+          print("materialized symlinks:", len(done))
+          for p in done:
+              print("  ", p)
+          PYEOF
+          test "$(find "$NJ" -type l -not -path '*/.bin/*' | wc -l | tr -d ' ')" = "0"
           (cd build && zip -qry ../fish-pocket-unsigned.ipa Payload)
           ls -la fish-pocket-unsigned.ipa
 
