@@ -192,31 +192,31 @@ final class ComposerModel {
     @ObservationIgnored let app: AppModel
 
     var text: String { didSet { if text != oldValue { persistDraft() } } }
-    private(set) var kuroCatStroke = KuroCatStroke()
+    private(set) var deskPetStroke = DeskPetStroke()
     private(set) var deskPetInputRevision = 0
 
     func recordDeskPetInput() {
         if PetDefaults.isEnabled { deskPetInputRevision &+= 1 }
     }
-    @ObservationIgnored private var hardwareStroke: (key: KuroCatKey, time: ContinuousClock.Instant)?
+    @ObservationIgnored private var hardwareStroke: (key: DeskPetKey, time: ContinuousClock.Instant)?
 
-    func showKuroCatKey(_ key: KuroCatKey) {
+    func showDeskPetKey(_ key: DeskPetKey) {
         recordDeskPetInput()
-        guard PetDefaults.kuroCatEnabled else { return }
+        guard PetDefaults.dafeiyuEnabled else { return }
         hardwareStroke = (key, .now)
-        kuroCatStroke.append(key)
+        deskPetStroke.append(key)
     }
 
-    func showKuroCatCompositionKeys(_ keys: [KuroCatKey]) {
-        for key in keys { showKuroCatTextKey(key) }
+    func showDeskPetCompositionKeys(_ keys: [DeskPetKey]) {
+        for key in keys { showDeskPetTextKey(key) }
     }
 
-    func showKuroCatTextKey(_ key: KuroCatKey) {
-        guard PetDefaults.kuroCatEnabled else { return }
+    func showDeskPetTextKey(_ key: DeskPetKey) {
+        guard PetDefaults.dafeiyuEnabled else { return }
         let stroke = hardwareStroke
         hardwareStroke = nil
         if let stroke, stroke.key == key, stroke.time.duration(to: .now) < .milliseconds(80) { return }
-        kuroCatStroke.append(key)
+        deskPetStroke.append(key)
     }
 
     func editDraft(_ value: String) {
