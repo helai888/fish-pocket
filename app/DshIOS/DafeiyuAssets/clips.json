@@ -1,0 +1,698 @@
+{
+ "canvas": {
+  "width": 288,
+  "height": 336
+ },
+ "clips": [
+  {
+   "file": "random-001.webp",
+   "name": "三球抛接",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-002.webp",
+   "name": "下五子棋",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "turn-01.webp",
+   "name": "东张西望",
+   "pool": "turn",
+   "duration": 10.04
+  },
+  {
+   "file": "random-003.webp",
+   "name": "中秋赏月吃月饼",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-004.webp",
+   "name": "优雅女仆舞",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-005.webp",
+   "name": "余额-分文不剩",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-006.webp",
+   "name": "余额-数金皱眉",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-007.webp",
+   "name": "余额-袋空如洗",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-008.webp",
+   "name": "余额-金袋叮当",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-009.webp",
+   "name": "余额-钱袋如常",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-010.webp",
+   "name": "余额-钱袋满溢",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-011.webp",
+   "name": "侧身急躁跑",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-012.webp",
+   "name": "偷吃零食被抓住",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-013.webp",
+   "name": "写代码",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-014.webp",
+   "name": "写福字",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-015.webp",
+   "name": "凭空生花",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-016.webp",
+   "name": "动物环绕",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-017.webp",
+   "name": "原地专心玩魔方",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-018.webp",
+   "name": "原地小憩沉眠",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-019.webp",
+   "name": "原地左转奔跑",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-020.webp",
+   "name": "原地敲击桌面互动",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-021.webp",
+   "name": "原地漂浮踏步",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-022.webp",
+   "name": "原地跳跃抓碎头顶物品",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-023.webp",
+   "name": "原地蹲下玩玩具汽车",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-024.webp",
+   "name": "原地重力下蹲压缩",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-025.webp",
+   "name": "变鸽子",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-026.webp",
+   "name": "可爱宅舞",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-027.webp",
+   "name": "吃Token",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-028.webp",
+   "name": "吃冰淇淋融化",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-029.webp",
+   "name": "吃午餐",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-030.webp",
+   "name": "吃大闸蟹",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-031.webp",
+   "name": "吃年糕",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-032.webp",
+   "name": "吃早餐",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-033.webp",
+   "name": "吃晚餐",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-034.webp",
+   "name": "吃汤圆",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-035.webp",
+   "name": "吃白饭",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-036.webp",
+   "name": "吃粽子",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-037.webp",
+   "name": "吃糖葫芦",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-038.webp",
+   "name": "吃腊八粥",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-039.webp",
+   "name": "吃西瓜",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-040.webp",
+   "name": "吃重阳糕",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-041.webp",
+   "name": "吃长寿面",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-042.webp",
+   "name": "吃青团",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-043.webp",
+   "name": "吃饭·碗饭",
+   "pool": "random",
+   "duration": 5.12
+  },
+  {
+   "file": "random-044.webp",
+   "name": "吃饭团",
+   "pool": "random",
+   "duration": 5.12
+  },
+  {
+   "file": "random-045.webp",
+   "name": "吃饺子",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-046.webp",
+   "name": "吹气球",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-047.webp",
+   "name": "吹笛子",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-048.webp",
+   "name": "哈欠连天",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-049.webp",
+   "name": "堆雪人",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-050.webp",
+   "name": "大口吃零食",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-051.webp",
+   "name": "女仆屈膝礼仪",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-052.webp",
+   "name": "小幅度原地360度旋转展示",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-053.webp",
+   "name": "小提琴演奏",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "workWaiting-01.webp",
+   "name": "工作状态-原地踱步张望",
+   "pool": "workWaiting",
+   "duration": 10.04
+  },
+  {
+   "file": "workError-01.webp",
+   "name": "工作状态-垂头叹气冒汗",
+   "pool": "workError",
+   "duration": 4.92
+  },
+  {
+   "file": "workWorking-01.webp",
+   "name": "工作状态-忙碌点按",
+   "pool": "workWorking",
+   "duration": 10.04
+  },
+  {
+   "file": "workThinking-01.webp",
+   "name": "工作状态-思考冒泡",
+   "pool": "workThinking",
+   "duration": 10.04
+  },
+  {
+   "file": "workResult-01.webp",
+   "name": "工作状态-清点归档",
+   "pool": "workResult",
+   "duration": 10.04
+  },
+  {
+   "file": "workSuccess-01.webp",
+   "name": "工作状态-雀跃庆祝",
+   "pool": "workSuccess",
+   "duration": 10.04
+  },
+  {
+   "file": "random-054.webp",
+   "name": "开心小跑",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "idle-01.webp",
+   "name": "待机呼吸休闲",
+   "pool": "idle",
+   "duration": 10.04
+  },
+  {
+   "file": "random-055.webp",
+   "name": "悠闲哼歌",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-056.webp",
+   "name": "扑克魔术",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-057.webp",
+   "name": "打瞌睡被惊醒",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-058.webp",
+   "name": "抽陀螺",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-059.webp",
+   "name": "拆礼物",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-060.webp",
+   "name": "插茱萸赏菊",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-061.webp",
+   "name": "摇扇纳凉",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-062.webp",
+   "name": "撸猫",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-063.webp",
+   "name": "收红包",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-064.webp",
+   "name": "放孔明灯",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-065.webp",
+   "name": "放河灯",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-066.webp",
+   "name": "放烟花",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-067.webp",
+   "name": "放风筝",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-068.webp",
+   "name": "整体换装试色",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-069.webp",
+   "name": "是啊，吃什么",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-070.webp",
+   "name": "晨间刷牙",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-071.webp",
+   "name": "期待开饭",
+   "pool": "random",
+   "duration": 5.12
+  },
+  {
+   "file": "random-072.webp",
+   "name": "涮火锅",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-073.webp",
+   "name": "深度思考碎碎念",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "clicks-01.webp",
+   "name": "点击回应-傲娇生气",
+   "pool": "clicks",
+   "duration": 10.04
+  },
+  {
+   "file": "clicks-02.webp",
+   "name": "点击回应-元气挥手",
+   "pool": "clicks",
+   "duration": 10.04
+  },
+  {
+   "file": "clicks-03.webp",
+   "name": "点击回应-害羞惊讶",
+   "pool": "clicks",
+   "duration": 10.04
+  },
+  {
+   "file": "clicks-04.webp",
+   "name": "点击回应-开心跃动",
+   "pool": "clicks",
+   "duration": 10.04
+  },
+  {
+   "file": "clicks-05.webp",
+   "name": "点击回应-挠痒咯咯笑",
+   "pool": "clicks",
+   "duration": 10.04
+  },
+  {
+   "file": "random-074.webp",
+   "name": "照镜子",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-075.webp",
+   "name": "玩水枪",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-076.webp",
+   "name": "玩游戏气急败坏",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-077.webp",
+   "name": "用鲸鱼尾巴拍打地面",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "sleepStart-01.webp",
+   "name": "睡觉-开始",
+   "pool": "sleepStart",
+   "duration": 10.04
+  },
+  {
+   "file": "sleepLoop-01.webp",
+   "name": "睡觉-循环",
+   "pool": "sleepLoop",
+   "duration": 10.04
+  },
+  {
+   "file": "sleepEnd-01.webp",
+   "name": "睡觉-起来",
+   "pool": "sleepEnd",
+   "duration": 10.04
+  },
+  {
+   "file": "random-078.webp",
+   "name": "碎碎念-发呆碎碎念",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-079.webp",
+   "name": "碎碎念-对屏碎碎念",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-080.webp",
+   "name": "碎碎念-擦桌碎碎念",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "impacts-01.webp",
+   "name": "碰撞回应-眩晕扶额",
+   "pool": "impacts",
+   "duration": 9.04
+  },
+  {
+   "file": "random-081.webp",
+   "name": "穿针乞巧",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-082.webp",
+   "name": "舞狮头",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-083.webp",
+   "name": "荡秋千",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-084.webp",
+   "name": "萌化小幽灵",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-085.webp",
+   "name": "蓝鲸现世",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-086.webp",
+   "name": "蝴蝶蜜蜂环绕头顶开花",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-087.webp",
+   "name": "螃蟹走路",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-088.webp",
+   "name": "被吓一跳",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-089.webp",
+   "name": "被落叶淹没",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "drag-01.webp",
+   "name": "被鼠标拖拽悬空反馈",
+   "pool": "drag",
+   "duration": 10.04
+  },
+  {
+   "file": "random-090.webp",
+   "name": "装点圣诞树",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-091.webp",
+   "name": "讨糖南瓜灯",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-092.webp",
+   "name": "超大伸懒腰",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-093.webp",
+   "name": "踢毽子",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-094.webp",
+   "name": "轻快摇摆舞",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-095.webp",
+   "name": "轻快记录",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-096.webp",
+   "name": "骑木马",
+   "pool": "random",
+   "duration": 10.04
+  },
+  {
+   "file": "random-097.webp",
+   "name": "鲸鱼吐泡泡特效",
+   "pool": "random",
+   "duration": 10.04
+  }
+ ]
+}
