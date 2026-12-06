@@ -172,19 +172,19 @@ enum ImagePaste {
 }
 
 private extension UIKey {
-    @MainActor var kuroCatKey: KuroCatKey? {
+    @MainActor var deskPetKey: DeskPetKey? {
         guard modifierFlags.intersection([.command, .control, .alternate]).isEmpty else { return nil }
         switch keyCode {
-        case .keyboardReturnOrEnter, .keypadEnter: return KuroCatKey(legend: "↵")
-        case .keyboardDeleteOrBackspace: return KuroCatKey(legend: "⌫")
-        case .keyboardEscape: return KuroCatKey(legend: "ESC")
-        case .keyboardUpArrow: return KuroCatKey(legend: "↑")
-        case .keyboardDownArrow: return KuroCatKey(legend: "↓")
-        case .keyboardLeftArrow: return KuroCatKey(legend: "←")
-        case .keyboardRightArrow: return KuroCatKey(legend: "→")
+        case .keyboardReturnOrEnter, .keypadEnter: return DeskPetKey(legend: "↵")
+        case .keyboardDeleteOrBackspace: return DeskPetKey(legend: "⌫")
+        case .keyboardEscape: return DeskPetKey(legend: "ESC")
+        case .keyboardUpArrow: return DeskPetKey(legend: "↑")
+        case .keyboardDownArrow: return DeskPetKey(legend: "↓")
+        case .keyboardLeftArrow: return DeskPetKey(legend: "←")
+        case .keyboardRightArrow: return DeskPetKey(legend: "→")
         default:
             guard charactersIgnoringModifiers.count == 1, let character = charactersIgnoringModifiers.first else { return nil }
-            return KuroCatKey(character: character)
+            return DeskPetKey(character: character)
         }
     }
 }
@@ -231,10 +231,10 @@ enum ReturnKey {
     @MainActor private final class Target: NSObject {
         var action: Action?
         weak var composer: ComposerModel?
-        var composition = KuroCatComposition()
+        var composition = DeskPetComposition()
         var lastMarkedText: String?
         weak var input: UITextView?
-        private var pendingTextKey: KuroCatKey?
+        private var pendingTextKey: DeskPetKey?
         private var editRevision = 0
 
         func reportMarkedText(_ text: String?) {
@@ -242,20 +242,20 @@ enum ReturnKey {
                 lastMarkedText = text
                 composer?.recordDeskPetInput()
             }
-            guard PetDefaults.kuroCatEnabled, let composer else {
-                composition = KuroCatComposition()
+            guard PetDefaults.dafeiyuEnabled, let composer else {
+                composition = DeskPetComposition()
                 return
             }
             let keys = composition.update(text)
-            if !keys.isEmpty { composer.showKuroCatCompositionKeys(keys) }
+            if !keys.isEmpty { composer.showDeskPetCompositionKeys(keys) }
         }
 
         @objc func textStorageDidEdit(_ notification: Notification) {
             guard let storage = notification.object as? NSTextStorage,
                   storage.editedMask.contains(.editedCharacters) else { return }
             pendingTextKey = nil
-            guard PetDefaults.kuroCatEnabled, let view = input, view.isFirstResponder, composer != nil,
-                  let key = KuroCatKey.edited(in: storage.mutableString, range: storage.editedRange,
+            guard PetDefaults.dafeiyuEnabled, let view = input, view.isFirstResponder, composer != nil,
+                  let key = DeskPetKey.edited(in: storage.mutableString, range: storage.editedRange,
                                                changeInLength: storage.changeInLength) else { return }
             pendingTextKey = key
             editRevision &+= 1
@@ -270,12 +270,12 @@ enum ReturnKey {
         @objc func textDidChange(_ notification: Notification) {
             let key = pendingTextKey
             pendingTextKey = nil
-            guard PetDefaults.kuroCatEnabled, let view = notification.object as? UITextView,
+            guard PetDefaults.dafeiyuEnabled, let view = notification.object as? UITextView,
                   view.isFirstResponder else { return }
             let wasComposing = lastMarkedText != nil
             let marked = view.markedTextRange.flatMap { view.text(in: $0) }
             reportMarkedText(marked)
-            if !wasComposing, marked == nil, let key { composer?.showKuroCatTextKey(key) }
+            if !wasComposing, marked == nil, let key { composer?.showDeskPetTextKey(key) }
         }
 
         @objc func editingDidEnd(_ notification: Notification) { resetPetInput() }
@@ -283,7 +283,7 @@ enum ReturnKey {
         func resetPetInput() {
             pendingTextKey = nil
             lastMarkedText = nil
-            composition = KuroCatComposition()
+            composition = DeskPetComposition()
         }
         /// Presses whose start went to the action: their end is not the text view's either.
         var taken: Set<ObjectIdentifier> = []
@@ -330,7 +330,7 @@ enum ReturnKey {
                   presses.count == 1, let press = presses.anyObject() as? UIPress,
                   let key = press.key else { return false }
             if PetDefaults.isEnabled, let composer = target.composer {
-                if let keycap = key.kuroCatKey { composer.showKuroCatKey(keycap) }
+                if let keycap = key.deskPetKey { composer.showDeskPetKey(keycap) }
                 else { composer.recordDeskPetInput() }
             }
             guard let action = target.action,
