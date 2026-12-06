@@ -5,19 +5,6 @@ import UniformTypeIdentifiers
 enum PetActivity: Int, CaseIterable {
     case resting, thinking, playing, coding, searching, celebrating, waitingForApproval, standby
 
-    var workshopName: String {
-        switch self {
-        case .resting: "resting"
-        case .standby: "standby"
-        case .thinking: "thinking"
-        case .playing: "playing"
-        case .coding: "coding"
-        case .searching: "searching"
-        case .celebrating: "celebrating"
-        case .waitingForApproval: "waiting"
-        }
-    }
-
     var title: LocalizedStringKey {
         switch self {
         case .resting: "休闲"
@@ -45,13 +32,13 @@ enum PetActivity: Int, CaseIterable {
 }
 
 enum DeskPetStyle: Equatable {
-    case kuroCat, custom(StoredDeskPet)
+    case dafeiyu, custom(StoredDeskPet)
 
-    static let builtIn: [Self] = [.kuroCat]
+    static let builtIn: [Self] = [.dafeiyu]
 
     var id: String {
         switch self {
-        case .kuroCat: "kuroCat"
+        case .dafeiyu: "dafeiyu"
         case .custom(let pet): pet.id.uuidString
         }
     }
@@ -63,14 +50,9 @@ enum DeskPetStyle: Equatable {
         self = selected
     }
 
-    var usesKuroCat: Bool {
-        switch self {
-        case .kuroCat: true
-        case .custom(let pet): pet.hasSkin
-        }
-    }
-
     func dimensions(for side: CGFloat) -> CGSize {
+        // The converted clips share one 288x336 canvas; the long edge is the height.
+        if case .dafeiyu = self { return CGSize(width: side * 288 / 336, height: side) }
         guard case .custom(let pet) = self else { return CGSize(width: side, height: side) }
         let edge = CGFloat(max(pet.width, pet.height))
         return CGSize(width: side * CGFloat(pet.width) / edge, height: side * CGFloat(pet.height) / edge)
@@ -78,7 +60,7 @@ enum DeskPetStyle: Equatable {
 
     var title: Text {
         switch self {
-        case .kuroCat: Text("KuroCat 小黑猫")
+        case .dafeiyu: Text("大肥鱼")
         case .custom(let pet): Text(verbatim: pet.name)
         }
     }
@@ -86,55 +68,22 @@ enum DeskPetStyle: Equatable {
     @MainActor @ViewBuilder
     var thumbnail: some View {
         switch self {
-        case .kuroCat:
-            Image("DeskKuroCat-rest").resizable().scaledToFit()
+        case .dafeiyu:
+            DafeiyuPoster()
         case .custom(let pet):
             CustomDeskPet(pet: pet, thumbnail: true).id(pet.id)
         }
     }
 
     @MainActor @ViewBuilder
-    func sprite(activity: PetActivity, stroke: KuroCatStroke = KuroCatStroke(),
-                dragPosition: CGPoint? = nil, usesWorkshopScene: Bool = false) -> some View {
+    func sprite(activity: PetActivity, dragPosition: CGPoint? = nil,
+                poke: Int = 0, impact: Int = 0) -> some View {
         switch self {
-        case .kuroCat:
-            if usesWorkshopScene || DeskPetLibrary.shared.keyboard != nil {
-                DraggableKuroCat(keyboard: DeskPetLibrary.shared.keyboard, activity: activity, stroke: stroke,
-                                 dragPosition: dragPosition)
-                    .transition(.identity)
-            } else {
-                KuroCatSprite(activity: activity, stroke: stroke).transition(.identity)
-            }
+        case .dafeiyu:
+            DafeiyuPet(activity: activity, dragPosition: dragPosition, poke: poke, impact: impact)
+                .transition(.identity)
         case .custom(let pet):
-            if pet.hasSkin, let skin = DeskPetLibrary.shared.skinJSON(for: pet) {
-                KuroWorkshopScene(skin: skin, keyboard: DeskPetLibrary.shared.keyboard,
-                                  activity: activity.workshopName, stroke: stroke, dragPosition: dragPosition)
-                    .id(pet.id).transition(.identity)
-            } else {
-                CustomDeskPet(pet: pet, standby: activity == .standby).id(pet.id).transition(.identity)
-            }
-        }
-    }
-}
-
-/// Use the same animated rig throughout a conversation, including drag and landing.
-private struct DraggableKuroCat: View {
-    let keyboard: WorkshopKeyboard?
-    let activity: PetActivity
-    let stroke: KuroCatStroke
-    let dragPosition: CGPoint?
-    @State private var ready = false
-
-    var body: some View {
-        ZStack {
-            if !ready {
-                KuroCatSprite(activity: activity, stroke: stroke)
-            }
-            KuroWorkshopScene(skin: nil, keyboard: keyboard, activity: activity.workshopName, stroke: stroke,
-                              dragPosition: dragPosition, onReady: { ready = $0 })
-                .opacity(ready ? 1 : 0)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
+            CustomDeskPet(pet: pet, standby: activity == .standby).id(pet.id).transition(.identity)
         }
     }
 }
@@ -143,19 +92,19 @@ enum PetDefaults {
     static let style = "dsh.deskPet.style"
     static let enabled = "dsh.deskPet.enabled"
     static let standby = "dsh.deskPet.standby"
-    static let initialStyle = "kuroCat"
+    static let initialStyle = "dafeiyu"
     /// On until the person turns it off in 探索 → 桌宠.
     static let initiallyEnabled = true
     static var isEnabled: Bool { UserDefaults.standard.object(forKey: enabled) as? Bool ?? initiallyEnabled }
     @MainActor
-    static var kuroCatSelected: Bool {
+    static var dafeiyuSelected: Bool {
         let selected = UserDefaults.standard.string(forKey: style) ?? initialStyle
-        return DeskPetStyle(id: selected, library: .shared)?.usesKuroCat == true
+        return DeskPetStyle(id: selected, library: .shared) == .dafeiyu
     }
 
     @MainActor
-    static var kuroCatEnabled: Bool {
-        isEnabled && kuroCatSelected
+    static var dafeiyuEnabled: Bool {
+        isEnabled && dafeiyuSelected
     }
     static let size = "dsh.deskPet.size"
     static let x = "dsh.deskPet.x"
@@ -272,6 +221,8 @@ private struct ActiveDeskPet: View {
     @Namespace private var canvas
     @GestureState private var drag: Drag? = nil
     @State private var celebrating: Int?
+    @State private var pokeCount = 0
+    @State private var impactCount = 0
 
     private struct Drag {
         let origin: CGPoint
@@ -344,9 +295,10 @@ private struct ActiveDeskPet: View {
         guard side >= minimumSide else { return nil }
         let blocked = obstacles.map { geometry[$0] }
 
-        // The padded atlas is larger than its visible cat and keyboard across all poses.
-        let footprint = style == .kuroCat
-            ? CGRect(x: -0.34, y: -0.29, width: 0.68, height: 0.70)
+        // The converted clips are bottom-anchored on a shared canvas; she stands in
+        // roughly the middle 80% of it, feet at the bottom edge.
+        let footprint = style == .dafeiyu
+            ? CGRect(x: -0.40, y: -0.36, width: 0.80, height: 0.86)
             : CGRect(x: -0.5, y: -0.5, width: 1, height: 1)
         let candidates = [side] + Array(stride(from: (side / 4).rounded(.down) * 4, through: minimumSide, by: -4))
         for candidate in candidates {
@@ -369,15 +321,19 @@ private struct ActiveDeskPet: View {
                             y: (center.y - gesture.origin.y) / bounds.dimensions.height)
                 }
                 LiveDeskPet(style: style, activity: current, composer: model.composer,
-                            dragPosition: dragPosition)
+                            dragPosition: dragPosition, poke: pokeCount, impact: impactCount)
                     .frame(width: bounds.dimensions.width, height: bounds.dimensions.height)
                     .contentShape(PetHitArea(footprint: bounds.footprint))
+                    .onTapGesture { pokeCount += 1 }
                     .gesture(DragGesture(minimumDistance: 6, coordinateSpace: .named(canvas))
                         .updating($drag) { value, state, transaction in
                             transaction.animation = nil
                             state = Drag(origin: state?.origin ?? origin, translation: value.translation)
                         }
                         .onEnded { value in
+                            if hypot(value.translation.width, value.translation.height) > 110 {
+                                impactCount += 1
+                            }
                             let released = Drag(origin: drag?.origin ?? origin, translation: value.translation)
                             let fingerCenter = bounds.clamp(released.target)
                             guard let end = bounds.nearest(fingerCenter) else { return }
@@ -401,7 +357,7 @@ private struct ActiveDeskPet: View {
             guard !Task.isCancelled, celebrationCandidate == seq, model.consumeDeskPetCompletion(seq),
                   inputRevision == model.composer.deskPetInputRevision else { return }
             celebrating = seq
-            do { try await Task.sleep(for: .seconds(Double(KuroMotion.hop.frameCount) / PetAtlas.framesPerSecond)) } catch { return }
+            do { try await Task.sleep(for: .seconds(1.05)) } catch { return }
             if celebrating == seq { celebrating = nil }
         }
         .onChange(of: celebrationCandidate) { _, candidate in
@@ -443,189 +399,5 @@ private struct CustomDeskPet: View {
             }.value
             if !Task.isCancelled { image = picture }
         }
-    }
-}
-
-private struct PetAtlas: View {
-    static let framesPerSecond = 24.0
-    let asset: String
-    let frameCount: Int
-    let start: Date
-    let repeats: Bool
-    var key: KuroCatKey? = nil
-    var refreshRate = PetAtlas.framesPerSecond
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / refreshRate)) { tick in
-            let elapsed = max(0, tick.date.timeIntervalSince(start)) * Self.framesPerSecond
-            let phase = repeats ? elapsed.truncatingRemainder(dividingBy: Double(frameCount)) : elapsed
-            let frame = Int(min(Double(frameCount - 1), phase))
-            Canvas { context, size in
-                let side = min(size.width, size.height)
-                let viewport = CGRect(x: (size.width - side) / 2, y: (size.height - side) / 2,
-                                      width: side, height: side)
-                let columns = key.map { KuroCatKey.rows[$0.row].count } ?? Int(ceil(sqrt(Double(frameCount))))
-                let rows = key == nil ? (frameCount + columns - 1) / columns : frameCount
-                let column = key?.slot ?? frame % columns
-                let row = key == nil ? frame / columns : frame
-                let atlas = CGRect(x: viewport.minX - CGFloat(column) * side,
-                                   y: viewport.minY - CGFloat(row) * side,
-                                   width: CGFloat(columns) * side,
-                                   height: CGFloat(rows) * side)
-                var clipped = context
-                clipped.clip(to: Path(viewport))
-                let spriteSheet = clipped.resolve(Image(asset).interpolation(.high))
-                clipped.draw(spriteSheet, in: atlas)
-            }
-        }
-    }
-}
-
-/// The timer belongs to the visible pet. Its identity changes whenever it must wake or rearm.
-private struct LiveDeskPet: View {
-    private struct IdleInput: Equatable {
-        let style: String
-        let touch: Int
-        let input: Int
-    }
-
-    let style: DeskPetStyle
-    let activity: PetActivity
-    let composer: ComposerModel
-    var dragPosition: CGPoint?
-    @Environment(\.deskPetTouches) private var touches
-    @AppStorage(PetDefaults.standby) private var standbyEnabled = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var standingBy: IdleInput?
-
-    private var idleInput: IdleInput? {
-        guard standbyEnabled, !reduceMotion, scenePhase == .active,
-              activity == .resting, dragPosition == nil, touches?.pressed != true else { return nil }
-        return IdleInput(style: style.id, touch: touches?.revision ?? 0, input: composer.deskPetInputRevision)
-    }
-
-    var body: some View {
-        let input = idleInput
-        let current = input != nil && standingBy == input ? PetActivity.standby : activity
-        style.sprite(activity: current, stroke: composer.kuroCatStroke,
-                     dragPosition: dragPosition, usesWorkshopScene: true)
-            .task(id: input) {
-                guard !Task.isCancelled else { return }
-                standingBy = nil
-                guard let input else { return }
-                do { try await Task.sleep(for: .seconds(10)) } catch { return }
-                guard !Task.isCancelled, idleInput == input else { return }
-                standingBy = input
-            }
-    }
-}
-
-struct DraftDeskPet: View {
-    let composer: ComposerModel
-    @AppStorage(PetDefaults.enabled) private var enabled = PetDefaults.initiallyEnabled
-    @AppStorage(PetDefaults.style) private var style = PetDefaults.initialStyle
-    @AppStorage(PetDefaults.size) private var size = PetDefaults.initialSize
-
-    var body: some View {
-        if enabled, let selected = DeskPetStyle(id: style, library: .shared) {
-            LiveDeskPet(style: selected, activity: .resting, composer: composer)
-                .frame(width: CGFloat(min(size, 72)), height: CGFloat(min(size, 72)))
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                .padding(.horizontal, 12)
-                .accessibilityHidden(true)
-                .allowsHitTesting(false)
-        }
-    }
-}
-
-private enum KuroMotion: String {
-    case idle, left, right, think, search, hop
-
-    var frameCount: Int {
-        switch self {
-        case .left, .right: 10
-        case .idle, .think, .search: 36
-        case .hop: 25
-        }
-    }
-}
-
-private struct KuroCatSprite: View {
-    let activity: PetActivity
-    let stroke: KuroCatStroke
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
-    @State private var tap: KuroCatKey?
-    @State private var tapStart = Date()
-
-    private var canAnimate: Bool { !reduceMotion && scenePhase == .active }
-
-    var body: some View {
-        Group {
-            if !canAnimate {
-                Image("DeskKuroCat-rest").resizable().interpolation(.high).scaledToFit()
-            } else if let tap {
-                PetAtlas(asset: "DeskKuroCat-keys-\(tap.row)", frameCount: KuroCatKey.frames,
-                         start: tapStart, repeats: false, key: tap)
-            } else if activity == .resting || activity == .waitingForApproval {
-                Image("DeskKuroCat-rest").resizable().interpolation(.high).scaledToFit()
-            } else {
-                KuroCatActivity(activity: activity).id(activity)
-            }
-        }
-        .overlay {
-            GeometryReader { geometry in
-                if canAnimate, let tap {
-                    let side = min(geometry.size.width, geometry.size.height)
-                    Text(verbatim: tap.label)
-                        .font(.system(size: min(10, side * 0.22), weight: .bold, design: .monospaced))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.5)
-                        .foregroundStyle(Palette.ink)
-                        .frame(width: side * 0.34, height: side * 0.24)
-                        .background(Palette.field, in: RoundedRectangle(cornerRadius: 4))
-                        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.stroke) }
-                        .position(x: geometry.size.width / 2 + side * 0.17, y: geometry.size.height / 2 - side * 0.17)
-                }
-            }
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
-        }
-        .onChange(of: stroke.revision) {
-            guard canAnimate, let key = stroke.recentKey else { return }
-            tap = key
-            tapStart = Date()
-        }
-        .onChange(of: canAnimate) {
-            if !canAnimate { tap = nil }
-        }
-        .task(id: tapStart) {
-            guard tap != nil else { return }
-            do { try await Task.sleep(for: .milliseconds(240)) } catch { return }
-            guard !Task.isCancelled else { return }
-            tap = nil
-        }
-    }
-}
-
-private struct KuroCatActivity: View {
-    let activity: PetActivity
-    @State private var start = Date()
-
-    private var motion: KuroMotion {
-        switch activity {
-        case .resting, .standby, .waitingForApproval: .idle
-        case .thinking: .think
-        case .coding: .left
-        case .searching: .search
-        case .playing, .celebrating: .hop
-        }
-    }
-
-    var body: some View {
-        PetAtlas(asset: "DeskKuroCat-\(motion.rawValue)", frameCount: motion.frameCount,
-                 start: start, repeats: activity != .celebrating,
-                 refreshRate: activity == .standby ? 8 : PetAtlas.framesPerSecond)
     }
 }
