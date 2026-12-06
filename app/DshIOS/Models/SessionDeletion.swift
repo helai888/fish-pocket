@@ -32,6 +32,13 @@ enum SessionDeletion {
             .appendingPathComponent("\(id).json")
     }
 
+    /// The session's composer draft, where `DraftStore` keeps it.
+    private static func draftFile(of id: String) -> URL {
+        let name = id.addingPercentEncoding(withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-_"))) ?? id
+        return EnginePaths.data.appendingPathComponent("drafts", isDirectory: true)
+            .appendingPathComponent("\(name).json")
+    }
+
     // MARK: The session's directory
 
     /// `encodeSegment` of `dsh-session-persistence-jsonl`: the name of one
@@ -254,7 +261,7 @@ enum SessionDeletion {
         guard !ids.isEmpty else { return }
         var remaining: [String] = []
         for id in ids {
-            DraftStore.shared.write(nil, for: id)
+            try? FileManager.default.removeItem(at: draftFile(of: id))
             if let directory = sessionDirectory(of: id) { try? FileManager.default.removeItem(at: directory) }
             let checkpoint = projectionCheckpoint(of: id)
             if FileManager.default.fileExists(atPath: checkpoint.path) { try? FileManager.default.removeItem(at: checkpoint) }
