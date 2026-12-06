@@ -401,3 +401,62 @@ private struct CustomDeskPet: View {
         }
     }
 }
+
+/// The timer belongs to the visible pet. Its identity changes whenever it must wake or rearm.
+private struct LiveDeskPet: View {
+    private struct IdleInput: Equatable {
+        let style: String
+        let touch: Int
+        let input: Int
+    }
+
+    let style: DeskPetStyle
+    let activity: PetActivity
+    let composer: ComposerModel
+    var dragPosition: CGPoint?
+    var poke: Int = 0
+    var impact: Int = 0
+    @Environment(\.deskPetTouches) private var touches
+    @AppStorage(PetDefaults.standby) private var standbyEnabled = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var standingBy: IdleInput?
+
+    private var idleInput: IdleInput? {
+        guard standbyEnabled, !reduceMotion, scenePhase == .active,
+              activity == .resting, dragPosition == nil, touches?.pressed != true else { return nil }
+        return IdleInput(style: style.id, touch: touches?.revision ?? 0, input: composer.deskPetInputRevision)
+    }
+
+    var body: some View {
+        let input = idleInput
+        let current = input != nil && standingBy == input ? PetActivity.standby : activity
+        style.sprite(activity: current, dragPosition: dragPosition, poke: poke, impact: impact)
+            .task(id: input) {
+                guard !Task.isCancelled else { return }
+                standingBy = nil
+                guard let input else { return }
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+                guard !Task.isCancelled, idleInput == input else { return }
+                standingBy = input
+            }
+    }
+}
+
+struct DraftDeskPet: View {
+    let composer: ComposerModel
+    @AppStorage(PetDefaults.enabled) private var enabled = PetDefaults.initiallyEnabled
+    @AppStorage(PetDefaults.style) private var style = PetDefaults.initialStyle
+    @AppStorage(PetDefaults.size) private var size = PetDefaults.initialSize
+
+    var body: some View {
+        if enabled, let selected = DeskPetStyle(id: style, library: .shared) {
+            LiveDeskPet(style: selected, activity: .resting, composer: composer)
+                .frame(width: CGFloat(min(size, 72)), height: CGFloat(min(size, 72)))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.horizontal, 12)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+        }
+    }
+}
