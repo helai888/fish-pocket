@@ -9,6 +9,9 @@ struct DshIOSApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        // Finish deleting the conversations the user deleted, before the
+        // engine starts from its own copy of the registry.
+        SessionDeletion.applyPendingCleanups()
         WhatsNew.noteLaunch()
         // Siri, Shortcuts and the Control Center button: the window in front follows the link.
         DshIntentBridge.open = { LinkInbox.shared.request = LinkRequest(link: $0) }
