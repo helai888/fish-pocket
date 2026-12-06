@@ -103,6 +103,7 @@ targetTemplates:
       - path: DshIOS
         excludes:
           - "MiniApps/MiniAppExamples/**"
+          - "DafeiyuAssets/**"
       # 大肥鱼's converted animation clips (scripts/dafeiyu/convert.py) plus clips.json.
       - path: DshIOS/DafeiyuAssets
         type: folder
