@@ -117,7 +117,7 @@ struct DeskPetGallery: View {
             do {
                 let (data, type) = try library.export(pet)
                 document = PetExport(data: data, type: type)
-                filename = pet.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\", with: "-")
+                filename = pet.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: "\\", with: "-")
                 exporting = true
             } catch { report(error) }
         } label: { Label("导出宠物", systemImage: "square.and.arrow.up") }
