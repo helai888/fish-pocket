@@ -8,18 +8,13 @@ struct StoredDeskPet: Codable, Identifiable, Equatable, Sendable {
     var name: String
     let width: Int
     let height: Int
-    var workshop: WorkshopCredit? = nil
-    var generatedSkin: Bool? = nil
-    /// Made by an agent with `desk-pet add`: the conversation it was made in, which 「继续修改」
-    /// opens. Only these can an agent replace.
+    /// Pets an agent made keep the conversation they were made in, which 「继续修改」 opens.
     var creation: CreationOrigin? = nil
     var imageRevision: UUID? = nil
 
     struct CreationOrigin: Codable, Equatable, Sendable {
         let sessionId: String
     }
-
-    var hasSkin: Bool { workshop != nil || generatedSkin == true }
 }
 
 @MainActor
@@ -28,9 +23,7 @@ final class DeskPetLibrary {
     static let shared = DeskPetLibrary()
     private nonisolated static let maxBytes = 16 << 20
     private(set) var pets: [StoredDeskPet] = []
-    private(set) var keyboard: WorkshopKeyboard?
     var preview: StoredDeskPet?
-    var importPreview: ImportPreview?
     private let root = URL.applicationSupportDirectory.appending(path: "DeskPets", directoryHint: .isDirectory)
 
     var styles: [DeskPetStyle] { DeskPetStyle.builtIn + pets.map(DeskPetStyle.custom) }
@@ -50,99 +43,10 @@ final class DeskPetLibrary {
            !styles.contains(where: { $0.id == selection }) {
             defaults.set(PetDefaults.initialStyle, forKey: PetDefaults.style)
         }
-        if let data = try? Data(contentsOf: keyboardURL) {
-            keyboard = try? JSONDecoder().decode(WorkshopKeyboard.self, from: data)
-        }
-    }
-
-    private var keyboardURL: URL { root.appending(path: "keyboard.json") }
-
-    func selectKeyboard(_ theme: WorkshopKeyboard?) throws {
-        if let theme {
-            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-            try JSONEncoder().encode(theme).write(to: keyboardURL, options: .atomic)
-        } else if FileManager.default.fileExists(atPath: keyboardURL.path) {
-            try FileManager.default.removeItem(at: keyboardURL)
-        }
-        keyboard = theme
-    }
-
-    struct ImportPreview: Identifiable {
-        let asset: KuroWorkshop.Asset
-        let thumbnail: Data?
-        let keyboard: WorkshopKeyboard?
-
-        var id: UUID { asset.id }
-    }
-
-    func prepareImport(_ asset: KuroWorkshop.Asset) async throws -> ImportPreview {
-        switch asset.kind {
-        case .cat:
-            return ImportPreview(asset: asset, thumbnail: try await skinThumbnail(asset.data), keyboard: nil)
-        case .keyboard:
-            return ImportPreview(asset: asset, thumbnail: nil,
-                                 keyboard: try WorkshopKeyboard(credit: asset.credit, data: asset.data))
-        }
-    }
-
-    func install(_ preview: ImportPreview) throws {
-        let asset = preview.asset
-        let selected: String
-        switch asset.kind {
-        case .cat:
-            guard let thumbnail = preview.thumbnail else { throw KuroWorkshop.AssetError.invalid }
-            if asset.isGenerated {
-                selected = try add(thumbnail, name: asset.credit.title, skin: asset.data).id.uuidString
-            } else if let existing = pets.first(where: { $0.workshop?.slug == asset.credit.slug }) {
-                let name = existing.name == existing.workshop?.title ? asset.credit.title : existing.name
-                selected = try add(thumbnail, name: name, id: existing.id, workshop: asset.credit,
-                                   skin: asset.data, replacing: true).id.uuidString
-            } else {
-                selected = try add(thumbnail, name: asset.credit.title, workshop: asset.credit, skin: asset.data).id.uuidString
-            }
-        case .keyboard:
-            guard let keyboard = preview.keyboard else { throw KuroWorkshop.AssetError.invalid }
-            try selectKeyboard(keyboard)
-            selected = PetDefaults.kuroCatSelected
-                ? UserDefaults.standard.string(forKey: PetDefaults.style) ?? PetDefaults.initialStyle
-                : PetDefaults.initialStyle
-        }
-        let defaults = UserDefaults.standard
-        defaults.set(selected, forKey: PetDefaults.style)
-        defaults.set(true, forKey: PetDefaults.enabled)
-    }
-
-    /// A skin an agent wrote (`desk-pet add`). The renderer that will draw it checks it first, so
-    /// a skin it cannot draw is refused with the reason, for the agent to fix. `replacing` is a pet
-    /// an agent made before, changed in place.
-    func addAgentSkin(_ skin: String, origin: StoredDeskPet.CreationOrigin,
-                      replacing: StoredDeskPet?) async throws -> StoredDeskPet {
-        let page = KuroWorkshopPage()
-        let name: String
-        switch try await page.check(skin: skin) {
-        case .success(let checked): name = checked
-        case .failure(let failure): throw failure
-        }
-        let thumbnail = try await page.thumbnail(skin: skin)
-        try Task.checkCancellation()
-        guard let replacing else { return try add(thumbnail, name: name, skin: Data(skin.utf8), creation: origin) }
-        guard pets.contains(where: { $0.id == replacing.id }) else { throw CocoaError(.fileNoSuchFile) }
-        return try add(thumbnail, name: name, id: replacing.id, skin: Data(skin.utf8), creation: origin, replacing: true)
-    }
-
-    private func skinThumbnail(_ data: Data) async throws -> Data {
-        guard let skin = String(data: data, encoding: .utf8) else { throw KuroWorkshop.AssetError.invalid }
-        let thumbnail = try await KuroWorkshopPage().thumbnail(skin: skin)
-        try Task.checkCancellation()
-        return thumbnail
     }
 
     func imageURL(for pet: StoredDeskPet) -> URL {
         folder(for: pet.id).appending(path: "image")
-    }
-
-    func skinJSON(for pet: StoredDeskPet) -> String? {
-        try? String(contentsOf: folder(for: pet.id).appending(path: "skin.json"), encoding: .utf8)
     }
 
     private func folder(for id: UUID) -> URL {
@@ -174,14 +78,6 @@ final class DeskPetLibrary {
     }
 
     func export(_ pet: StoredDeskPet) throws -> (Data, UTType) {
-        guard pet.workshop == nil else { throw CocoaError(.fileReadNoPermission) }
-        if pet.generatedSkin == true {
-            let data = try Data(contentsOf: folder(for: pet.id).appending(path: "skin.json"))
-            // Marked, so importing the file again makes it the user's own skin, not a workshop work.
-            guard var skin = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw InvalidPetImage() }
-            skin["fishPocketGenerated"] = true
-            return (try JSONSerialization.data(withJSONObject: skin, options: .withoutEscapingSlashes), KuroWorkshop.Kind.cat.type)
-        }
         let data = try Data(contentsOf: imageURL(for: pet))
         guard let source = Self.source(data), let id = CGImageSourceGetType(source) as String?,
               let type = UTType(id) else { throw InvalidPetImage() }
@@ -214,8 +110,8 @@ final class DeskPetLibrary {
     }
 
     @discardableResult
-    func add(_ data: Data, name: String, id: UUID = UUID(), workshop: WorkshopCredit? = nil,
-             skin: Data? = nil, creation: StoredDeskPet.CreationOrigin? = nil,
+    func add(_ data: Data, name: String, id: UUID = UUID(),
+             creation: StoredDeskPet.CreationOrigin? = nil,
              replacing: Bool = false) throws -> StoredDeskPet {
         let index = pets.firstIndex { $0.id == id }
         if !replacing, let index { return pets[index] }
@@ -232,14 +128,12 @@ final class DeskPetLibrary {
         let rotated = (5...8).contains(orientation)
         let pet = StoredDeskPet(id: id, name: Self.displayName(name),
                                 width: rotated ? height : width, height: rotated ? width : height,
-                                workshop: workshop, generatedSkin: skin != nil && workshop == nil ? true : nil,
                                 creation: creation, imageRevision: replacing ? UUID() : nil)
         let fm = FileManager.default
         let staging = root.appending(path: ".\(UUID().uuidString)", directoryHint: .isDirectory)
         defer { try? fm.removeItem(at: staging) }
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         try data.write(to: staging.appending(path: "image"))
-        if let skin { try skin.write(to: staging.appending(path: "skin.json")) }
         try JSONEncoder().encode(pet).write(to: staging.appending(path: "pet.json"))
         let destination = folder(for: id)
         if let index {
