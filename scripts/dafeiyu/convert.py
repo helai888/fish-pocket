@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
 """Convert dsh-pet's WebM animation clips into transparent animated WebPs for Fish Pocket.
 
-Source clips: PC2005-cloud/dsh-pet, dsh-pet/assets/webm/*.webm (640x360, 24fps, black
-background, no alpha). Pipeline per clip:
-  ffmpeg: hqdn3d denoise -> colorkey black -> per-clip alpha-bbox crop -> 8fps -> scale
-  PIL:    alpha cleanup (snap faint ghosts), pad to the shared 288x336 canvas
-          (bottom-centred), encode animated WebP (quality 55, minimize_size).
+Source clips: PC2005-cloud/dsh-pet, dsh-pet/assets/webm/*.webm (640x360, 24fps).
+These files are VP9 **with a real alpha channel** (the bitstream carries
+`ALPHA_MODE=1`; the author hand-matted the character). The alpha is only exposed
+when ffmpeg decodes through libvpx — the native VP9 decoder silently drops it
+and yields an opaque black background. So every decode here pins
+`-c:v libvpx-vp9`. Do NOT reintroduce colorkey/chromakey workarounds: they were
+a workaround for the dropped alpha and leave a black fringe on the edges.
+
+Pipeline per clip:
+  ffmpeg (libvpx-vp9): decode -> fps resample -> RGBA PNG frames
+  PIL:    clear the matte noise floor (the source matte has an alpha=1 wash
+          over the background; alpha <= 8 is snapped to 0, everything above is
+          kept bit-exact), per-clip union alpha-bbox crop, scale, pad to the
+          shared 288x336 canvas (bottom-centred), encode animated WebP
+          (quality 55, minimize_size).
 
 The pool assignment mirrors dsh-pet's own config (dsh-pet/assets/config.jsonc,
 `animations`): idle / turn / drag / clicks / impacts / moves / categories / events /
 sleep / baifan. Fish has no balance or free-roam signal, so balance, whisper, moves
 and baifan clips join the random pool; every one of the 115 clips is kept.
 
-Usage: python3 convert.py --webm-dir DIR --out-dir DIR [--bbox bbox.json]
-Without --bbox, per-clip boxes are sampled with ffmpeg (slow but self-contained).
+Usage: python3 convert.py --webm-dir DIR --out-dir DIR [--fps 12]
 """
 import argparse, glob, json, os, subprocess, sys, tempfile
 import numpy as np
 from PIL import Image
 
 CANVAS_W, CANVAS_H = 288, 336
-FPS = 8
-FRAME_MS = 1000 // FPS
+DEFAULT_FPS = 12
+MATTE_FLOOR = 8      # source matte noise: alpha <= this is background wash
+BBOX_THRESHOLD = 16  # alpha above this counts toward the union bounding box
 
 POOLS = {
     "idle":        ["待机呼吸休闲"],
@@ -73,48 +83,48 @@ def probe_duration(path):
     except Exception:
         return 10.0
 
-def sample_bbox(path, dur):
-    box = None
+def decode_frames(webm_path, fps, td):
+    """Decode via libvpx (mandatory: the native VP9 decoder drops the alpha
+    channel) and return the list of RGBA frame paths at the target fps."""
+    subprocess.run(["ffmpeg", "-v", "error", "-c:v", "libvpx-vp9", "-i", webm_path,
+                    "-vf", f"fps={fps},format=rgba",
+                    os.path.join(td, "f%04d.png")], check=True)
+    return sorted(glob.glob(os.path.join(td, "f*.png")))
+
+def convert_clip(webm_path, fps, out_path):
+    frame_ms = round(1000 / fps)
     with tempfile.TemporaryDirectory() as td:
-        png = os.path.join(td, "f.png")
-        for frac in (0.05, 0.25, 0.45, 0.65, 0.85):
-            subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{dur * frac:.2f}", "-i", path,
-                            "-frames:v", "1", "-vf",
-                            "colorkey=0x000000:0.15:0.06,format=rgba", "-y", png],
-                           capture_output=True)
-            if not os.path.exists(png):
-                continue
-            b = Image.open(png).getchannel("A").getbbox()
-            if b:
+        paths = decode_frames(webm_path, fps, td)
+        if len(paths) < 2:
+            raise RuntimeError(f"too few frames for {webm_path}")
+        raw = []
+        box = None
+        for p in paths:
+            a = np.array(Image.open(p).convert("RGBA"))
+            a[..., 3] = np.where(a[..., 3] <= MATTE_FLOOR, 0, a[..., 3])
+            raw.append(a)
+            ys, xs = np.where(a[..., 3] > BBOX_THRESHOLD)
+            if len(xs):
+                b = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
                 box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]),
                                               max(box[2], b[2]), max(box[3], b[3]))
-    return box
-
-def convert_clip(webm_path, box, out_path):
-    x0, y0, x1, y1 = box
-    # small breathing room, clamped to the 640x360 frame, even-aligned for the scaler
-    x0 = max(0, x0 - 6); y0 = max(0, y0 - 6); x1 = min(640, x1 + 6); y1 = min(360, y1 + 6)
-    bw, bh = x1 - x0, y1 - y0
-    scale = min(CANVAS_W / bw, CANVAS_H / bh)
-    nw = max(2, int(bw * scale) // 2 * 2)
-    nh = max(2, int(bh * scale) // 2 * 2)
-    vf = (f"hqdn3d=2:2:8:8,colorkey=0x000000:0.15:0.06,"
-          f"crop={bw}:{bh}:{x0}:{y0},fps={FPS},scale={nw}:{nh}:flags=lanczos,format=rgba")
-    with tempfile.TemporaryDirectory() as td:
-        subprocess.run(["ffmpeg", "-v", "error", "-i", webm_path, "-vf", vf,
-                        os.path.join(td, "f%03d.png")], check=True)
-        paths = sorted(glob.glob(os.path.join(td, "f*.png")))
+        if box is None:
+            raise RuntimeError(f"no visible pixels in {webm_path}")
+        x0, y0, x1, y1 = box
+        # small breathing room, clamped to the 640x360 frame, even-aligned for the scaler
+        x0 = max(0, x0 - 6); y0 = max(0, y0 - 6); x1 = min(640, x1 + 6); y1 = min(360, y1 + 6)
+        bw, bh = x1 - x0, y1 - y0
+        scale = min(CANVAS_W / bw, CANVAS_H / bh)
+        nw = max(2, int(bw * scale) // 2 * 2)
+        nh = max(2, int(bh * scale) // 2 * 2)
         frames = []
-        for p in paths:
-            a = np.array(Image.open(p).convert("RGBA")).astype(np.int16)
-            a[..., 3] = np.clip((a[..., 3] - 40) * 1.4, 0, 255)
-            frame = Image.fromarray(a.astype(np.uint8), "RGBA")
+        for a in raw:
+            frame = Image.fromarray(a, "RGBA").crop((x0, y0, x1, y1)) \
+                        .resize((nw, nh), Image.LANCZOS)
             canvas = Image.new("RGBA", (CANVAS_W, CANVAS_H), (0, 0, 0, 0))
             canvas.paste(frame, ((CANVAS_W - nw) // 2, CANVAS_H - nh))
             frames.append(canvas)
-    if len(frames) < 2:
-        raise RuntimeError(f"too few frames for {webm_path}")
-    frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=FRAME_MS,
+    frames[0].save(out_path, save_all=True, append_images=frames[1:], duration=frame_ms,
                    loop=0, lossless=False, quality=55, method=4, minimize_size=True)
     return frames
 
@@ -122,17 +132,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--webm-dir", required=True)
     ap.add_argument("--out-dir", required=True)
-    ap.add_argument("--bbox", default=None, help="bbox.json from compute pass (optional)")
+    ap.add_argument("--fps", type=int, default=DEFAULT_FPS)
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
-
-    known = {}
-    if args.bbox and os.path.exists(args.bbox):
-        data = json.load(open(args.bbox))
-        known = {k: v for k, v in data.get("per_clip", {}).items()}
-        durations = data.get("durations", {})
-    else:
-        durations = {}
 
     name2pool = {}
     for pool, names in POOLS.items():
@@ -146,7 +148,7 @@ def main():
         print("MISSING:", missing, file=sys.stderr)
         print("EXTRA:", extra, file=sys.stderr)
         return 1
-    print(f"clips: {len(all_names)} (pools cover all)")
+    print(f"clips: {len(all_names)} (pools cover all), fps={args.fps}")
 
     counters = {}
     manifest = {"canvas": {"width": CANVAS_W, "height": CANVAS_H}, "clips": []}
@@ -157,11 +159,8 @@ def main():
         counters[pool] = counters.get(pool, 0) + 1
         slug = f"{pool}-{counters[pool]:02d}.webp" if pool != "random" else f"random-{counters[pool]:03d}.webp"
         webm_path = os.path.join(args.webm_dir, name + ".webm")
-        dur = durations.get(name + ".webm") or probe_duration(webm_path)
-        box = known.get(name + ".webm")
-        if not box:
-            box = sample_bbox(webm_path, dur)
-        frames = convert_clip(webm_path, box, os.path.join(args.out_dir, slug))
+        dur = probe_duration(webm_path)
+        frames = convert_clip(webm_path, args.fps, os.path.join(args.out_dir, slug))
         size = os.path.getsize(os.path.join(args.out_dir, slug))
         total += size
         manifest["clips"].append({"file": slug, "name": name, "pool": pool,
